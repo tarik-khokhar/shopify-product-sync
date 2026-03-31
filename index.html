@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Shopify × Sheets Sync</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #11141b;
+    --surface2: #181c26;
+    --border: #1e2433;
+    --accent: #00e5a0;
+    --accent2: #7c6eff;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --text: #e8eaf0;
+    --muted: #5a6380;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ─── Header ─── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.2rem 2rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .logo { display: flex; align-items: center; gap: .75rem; }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+  }
+  .logo-text { font-size: 1.1rem; font-weight: 800; letter-spacing: -.5px; }
+  .logo-text span { color: var(--accent); }
+  .badge {
+    font-family: var(--mono);
+    font-size: .7rem;
+    padding: .25rem .6rem;
+    border-radius: 20px;
+    background: rgba(0,229,160,.12);
+    color: var(--accent);
+    border: 1px solid rgba(0,229,160,.3);
+  }
+
+  /* ─── Layout ─── */
+  main {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 0;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* ─── Sidebar ─── */
+  aside {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    overflow-y: auto;
+  }
+  .section-label {
+    font-size: .65rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: .5rem;
+  }
+  .field-group { display: flex; flex-direction: column; gap: .85rem; }
+  .field { display: flex; flex-direction: column; gap: .4rem; }
+  label { font-size: .78rem; font-weight: 600; color: #9ba3c0; }
+  input, select, textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .6rem .85rem;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: .8rem;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 3px rgba(124,110,255,.15);
+  }
+  textarea { resize: vertical; min-height: 80px; }
+  select option { background: var(--surface2); }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: .6rem .85rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .toggle-label { font-size: .8rem; color: #9ba3c0; font-family: var(--mono); }
+  .toggle {
+    position: relative; width: 38px; height: 20px;
+    cursor: pointer;
+  }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; top:0; left:0; right:0; bottom:0;
+    background: var(--border);
+    border-radius: 20px;
+    transition: .3s;
+  }
+  .slider::before {
+    content: '';
+    position: absolute;
+    width: 14px; height: 14px;
+    left: 3px; top: 3px;
+    background: white;
+    border-radius: 50%;
+    transition: .3s;
+  }
+  .toggle input:checked + .slider { background: var(--accent); }
+  .toggle input:checked + .slider::before { transform: translateX(18px); }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: .25rem 0; }
+
+  .btn-primary {
+    display: flex; align-items: center; justify-content: center; gap: .5rem;
+    padding: .8rem 1.2rem;
+    background: linear-gradient(135deg, var(--accent), #00c47a);
+    color: #0a0c10;
+    border: none;
+    border-radius: 10px;
+    font-family: var(--sans);
+    font-size: .9rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: opacity .2s, transform .1s;
+    letter-spacing: -.3px;
+  }
+  .btn-primary:hover { opacity: .9; transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+  .btn-secondary {
+    display: flex; align-items: center; justify-content: center; gap: .5rem;
+    padding: .7rem 1rem;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: var(--sans);
+    font-size: .82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .btn-secondary:hover { border-color: var(--accent2); color: var(--accent2); background: rgba(124,110,255,.07); }
+
+  /* ─── Main Panel ─── */
+  .panel {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .panel-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    padding: 0 1.5rem;
+  }
+  .tab {
+    padding: 1rem 1.2rem;
+    font-size: .82rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all .2s;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-count {
+    font-family: var(--mono);
+    font-size: .65rem;
+    padding: .1rem .4rem;
+    border-radius: 20px;
+    background: var(--surface2);
+  }
+  .tab.active .tab-count { background: rgba(0,229,160,.15); color: var(--accent); }
+
+  .panel-content { flex: 1; overflow-y: auto; padding: 1.5rem; }
+
+  /* ─── Stats bar ─── */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.1rem;
+  }
+  .stat-value {
+    font-size: 1.7rem;
+    font-weight: 800;
+    font-family: var(--mono);
+    line-height: 1;
+    margin-bottom: .25rem;
+  }
+  .stat-value.green { color: var(--accent); }
+  .stat-value.purple { color: var(--accent2); }
+  .stat-value.amber { color: var(--warn); }
+  .stat-value.red { color: var(--danger); }
+  .stat-label { font-size: .72rem; color: var(--muted); font-weight: 600; }
+
+  /* ─── Log Table ─── */
+  .log-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+  .log-title { font-size: 1rem; font-weight: 700; }
+
+  .filter-pills {
+    display: flex; gap: .4rem;
+  }
+  .pill {
+    padding: .3rem .75rem;
+    border-radius: 20px;
+    font-size: .72rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    transition: all .2s;
+  }
+  .pill.active { background: var(--accent2); border-color: var(--accent2); color: white; }
+  .pill:hover:not(.active) { border-color: var(--muted); color: var(--text); }
+
+  .log-table { width: 100%; border-collapse: collapse; }
+  .log-table th {
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: .6rem .85rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+  .log-table td {
+    padding: .75rem .85rem;
+    font-size: .8rem;
+    border-bottom: 1px solid rgba(30,36,51,.6);
+    vertical-align: middle;
+  }
+  .log-table tr:last-child td { border-bottom: none; }
+  .log-table tr:hover td { background: rgba(255,255,255,.02); }
+
+  .product-name { font-weight: 600; color: var(--text); }
+  .product-id { font-family: var(--mono); font-size: .72rem; color: var(--muted); margin-top: .15rem; }
+  .tag-chip {
+    display: inline-block;
+    padding: .2rem .5rem;
+    border-radius: 5px;
+    font-family: var(--mono);
+    font-size: .7rem;
+    background: rgba(124,110,255,.15);
+    color: var(--accent2);
+    border: 1px solid rgba(124,110,255,.25);
+    margin: .1rem;
+  }
+  .field-changed {
+    display: inline-block;
+    padding: .15rem .45rem;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: .7rem;
+    margin: .1rem;
+  }
+  .field-price { background: rgba(0,229,160,.1); color: var(--accent); }
+  .field-cog { background: rgba(245,158,11,.1); color: var(--warn); }
+  .field-meta { background: rgba(124,110,255,.1); color: var(--accent2); }
+
+  .status-dot {
+    display: inline-flex; align-items: center; gap: .4rem;
+    font-size: .75rem; font-weight: 600; font-family: var(--mono);
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .dot-success { background: var(--accent); box-shadow: 0 0 6px rgba(0,229,160,.5); }
+  .dot-error { background: var(--danger); box-shadow: 0 0 6px rgba(239,68,68,.5); }
+  .dot-pending { background: var(--warn); box-shadow: 0 0 6px rgba(245,158,11,.5); animation: pulse 1.5s infinite; }
+  .dot-skipped { background: var(--muted); }
+
+  @keyframes pulse { 0%,100% { opacity:1 } 50% { opacity:.4 } }
+
+  .time-col { font-family: var(--mono); font-size: .72rem; color: var(--muted); }
+  .delta-col { font-family: var(--mono); font-size: .75rem; }
+  .delta-up { color: var(--accent); }
+  .delta-down { color: var(--danger); }
+  .delta-none { color: var(--muted); }
+
+  /* ─── Progress overlay ─── */
+  .progress-banner {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem 1.5rem;
+    margin-bottom: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .progress-banner.visible { display: block; }
+  .progress-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: .8rem; }
+  .progress-title { font-weight: 700; font-size: .9rem; }
+  .progress-pct { font-family: var(--mono); font-size: .85rem; color: var(--accent); }
+  .progress-bar-bg {
+    height: 6px; background: var(--border); border-radius: 3px; overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 3px;
+    transition: width .4s ease;
+  }
+  .progress-sub { margin-top: .6rem; font-size: .75rem; color: var(--muted); font-family: var(--mono); }
+  .progress-shimmer {
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(0,229,160,.04), transparent);
+    animation: shimmer 2s infinite;
+    pointer-events: none;
+  }
+  @keyframes shimmer { 0%{transform:translateX(-100%)} 100%{transform:translateX(100%)} }
+
+  /* ─── Empty state ─── */
+  .empty-state {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 4rem 2rem; text-align: center; color: var(--muted);
+  }
+  .empty-icon { font-size: 3rem; margin-bottom: 1rem; opacity: .5; }
+  .empty-title { font-size: 1rem; font-weight: 700; margin-bottom: .4rem; color: #4a526a; }
+  .empty-desc { font-size: .8rem; max-width: 300px; }
+
+  /* ─── Toast ─── */
+  .toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 100; display: flex; flex-direction: column; gap: .5rem; }
+  .toast {
+    padding: .75rem 1.1rem;
+    border-radius: 10px;
+    font-size: .82rem;
+    font-weight: 600;
+    display: flex; align-items: center; gap: .6rem;
+    box-shadow: 0 8px 24px rgba(0,0,0,.4);
+    animation: slideIn .3s ease;
+    max-width: 320px;
+  }
+  .toast-success { background: rgba(0,229,160,.15); border: 1px solid rgba(0,229,160,.3); color: var(--accent); }
+  .toast-error { background: rgba(239,68,68,.15); border: 1px solid rgba(239,68,68,.3); color: #fca5a5; }
+  .toast-info { background: rgba(124,110,255,.15); border: 1px solid rgba(124,110,255,.3); color: #c4b5fd; }
+  @keyframes slideIn { from{transform:translateX(20px);opacity:0} to{transform:translateX(0);opacity:1} }
+
+  /* ─── Scrollbar ─── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  /* ─── Responsive ─── */
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; }
+    aside { border-right: none; border-bottom: 1px solid var(--border); }
+    .stats-bar { grid-template-columns: repeat(2,1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <div class="logo-text"><span>Shopify</span> × Sheets Sync</div>
+  </div>
+  <div class="badge">v1.0 · Tag-Based Sync</div>
+</header>
+
+<main>
+  <!-- ─── Sidebar Config ─── -->
+  <aside>
+    <div>
+      <div class="section-label">🔑 Shopify Credentials</div>
+      <div class="field-group">
+        <div class="field">
+          <label>Store URL</label>
+          <input type="text" id="shopifyStore" placeholder="yourstore.myshopify.com"/>
+        </div>
+        <div class="field">
+          <label>Admin API Access Token</label>
+          <input type="password" id="shopifyToken" placeholder="shpat_..."/>
+        </div>
+        <div class="field">
+          <label>API Version</label>
+          <select id="apiVersion">
+            <option value="2024-10">2024-10 (latest)</option>
+            <option value="2024-07">2024-07</option>
+            <option value="2024-04">2024-04</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <hr class="divider"/>
+
+    <div>
+      <div class="section-label">📊 Google Sheets</div>
+      <div class="field-group">
+        <div class="field">
+          <label>Spreadsheet ID</label>
+          <input type="text" id="sheetId" placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms"/>
+        </div>
+        <div class="field">
+          <label>Sheet Name / Tab</label>
+          <input type="text" id="sheetName" placeholder="Sheet1"/>
+        </div>
+        <div class="field">
+          <label>Google Sheets API Key</label>
+          <input type="password" id="sheetsApiKey" placeholder="AIza..."/>
+        </div>
+      </div>
+    </div>
+
+    <hr class="divider"/>
+
+    <div>
+      <div class="section-label">🗂️ Column Mapping</div>
+      <div class="field-group">
+        <div class="field">
+          <label>Tag Column (letter)</label>
+          <input type="text" id="colTag" placeholder="A" maxlength="3"/>
+        </div>
+        <div class="field">
+          <label>Price Column</label>
+          <input type="text" id="colPrice" placeholder="B" maxlength="3"/>
+        </div>
+        <div class="field">
+          <label>COG Column</label>
+          <input type="text" id="colCog" placeholder="C" maxlength="3"/>
+        </div>
+        <div class="field">
+          <label>Meta Field Key Col</label>
+          <input type="text" id="colMetaKey" placeholder="D" maxlength="3"/>
+        </div>
+        <div class="field">
+          <label>Meta Field Value Col</label>
+          <input type="text" id="colMetaVal" placeholder="E" maxlength="3"/>
+        </div>
+        <div class="field">
+          <label>Meta Namespace</label>
+          <input type="text" id="metaNS" placeholder="custom" value="custom"/>
+        </div>
+      </div>
+    </div>
+
+    <hr class="divider"/>
+
+    <div>
+      <div class="section-label">⚙️ Sync Options</div>
+      <div class="field-group">
+        <div class="toggle-row">
+          <span class="toggle-label">Update Price</span>
+          <label class="toggle"><input type="checkbox" id="doPrice" checked/><span class="slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label">Update COG</span>
+          <label class="toggle"><input type="checkbox" id="doCog" checked/><span class="slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label">Update Metafields</span>
+          <label class="toggle"><input type="checkbox" id="doMeta" checked/><span class="slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label">Dry Run (no writes)</span>
+          <label class="toggle"><input type="checkbox" id="dryRun"/><span class="slider"></span></label>
+        </div>
+        <div class="field">
+          <label>Rate Limit (req/sec)</label>
+          <select id="rateLimit">
+            <option value="2">2 / sec (safe)</option>
+            <option value="4" selected>4 / sec (standard)</option>
+            <option value="8">8 / sec (fast)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <hr class="divider"/>
+
+    <button class="btn-primary" id="syncBtn" onclick="startSync()">
+      <span>▶</span> Run Sync
+    </button>
+    <button class="btn-secondary" onclick="loadDemoData()">
+      ⬇ Load Demo Data
+    </button>
+  </aside>
+
+  <!-- ─── Main Panel ─── -->
+  <div class="panel">
+    <div class="panel-tabs">
+      <div class="tab active" onclick="switchTab(this,'log')" data-tab="log">
+        Sync Log <span class="tab-count" id="logCount">0</span>
+      </div>
+      <div class="tab" onclick="switchTab(this,'errors')" data-tab="errors">
+        Errors <span class="tab-count" id="errCount">0</span>
+      </div>
+      <div class="tab" onclick="switchTab(this,'config')" data-tab="config">
+        API Guide
+      </div>
+    </div>
+
+    <div class="panel-content" id="panelContent">
+
+      <!-- Progress Banner -->
+      <div class="progress-banner" id="progressBanner">
+        <div class="progress-shimmer"></div>
+        <div class="progress-top">
+          <span class="progress-title" id="progressTitle">Syncing products...</span>
+          <span class="progress-pct" id="progressPct">0%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+        </div>
+        <div class="progress-sub" id="progressSub">Fetching sheet data...</div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-bar">
+        <div class="stat-card">
+          <div class="stat-value green" id="statTotal">0</div>
+          <div class="stat-label">Total Products</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value green" id="statSuccess">0</div>
+          <div class="stat-label">Updated</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value amber" id="statSkipped">0</div>
+          <div class="stat-label">Skipped / No Match</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value red" id="statErrors">0</div>
+          <div class="stat-label">Errors</div>
+        </div>
+      </div>
+
+      <!-- Log Area -->
+      <div id="tabLog">
+        <div class="log-header">
+          <div class="log-title">Product Sync Log</div>
+          <div class="filter-pills">
+            <button class="pill active" onclick="filterLog(this,'all')">All</button>
+            <button class="pill" onclick="filterLog(this,'success')">✓ Updated</button>
+            <button class="pill" onclick="filterLog(this,'skipped')">— Skipped</button>
+            <button class="pill" onclick="filterLog(this,'error')">✗ Error</button>
+          </div>
+        </div>
+
+        <div id="logEmpty" class="empty-state">
+          <div class="empty-icon">🔄</div>
+          <div class="empty-title">No sync run yet</div>
+          <div class="empty-desc">Configure credentials, map your columns, then click <strong>Run Sync</strong>.</div>
+        </div>
+
+        <table class="log-table" id="logTable" style="display:none">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Tag</th>
+              <th>Fields Updated</th>
+              <th>Changes</th>
+              <th>Status</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Errors Tab -->
+      <div id="tabErrors" style="display:none">
+        <div class="log-header">
+          <div class="log-title">Errors & Warnings</div>
+        </div>
+        <div id="errEmpty" class="empty-state">
+          <div class="empty-icon">✅</div>
+          <div class="empty-title">No errors</div>
+          <div class="empty-desc">Everything looks good — no errors to display.</div>
+        </div>
+        <table class="log-table" id="errTable" style="display:none">
+          <thead>
+            <tr>
+              <th>Product / Row</th>
+              <th>Error</th>
+              <th>Code</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody id="errBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Guide Tab -->
+      <div id="tabConfig" style="display:none">
+        <div class="log-title" style="margin-bottom:1rem">⚙️ Setup Guide</div>
+        <div style="display:flex;flex-direction:column;gap:1rem;max-width:700px">
+
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.2rem">
+            <div style="font-weight:700;margin-bottom:.5rem;font-size:.9rem">1 · Google Sheets Setup</div>
+            <div style="font-size:.8rem;color:#9ba3c0;line-height:1.6">
+              Your sheet must have a header row. Each subsequent row = one product rule mapped by <strong>tag</strong>. Columns are configured in the sidebar.<br/><br/>
+              <strong>Required columns:</strong> Tag | Price | COG | Meta Key | Meta Value<br/><br/>
+              <strong>Get API Key:</strong> Google Cloud Console → APIs → Sheets API → Credentials
+            </div>
+          </div>
+
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.2rem">
+            <div style="font-weight:700;margin-bottom:.5rem;font-size:.9rem">2 · Shopify Admin API</div>
+            <div style="font-size:.8rem;color:#9ba3c0;line-height:1.6">
+              Go to <strong>Shopify Admin → Apps → Develop apps → Create app</strong>.<br/>
+              Enable scopes: <code style="background:var(--surface2);padding:.1rem .4rem;border-radius:4px;font-family:var(--mono)">read_products, write_products, read_inventory, write_inventory</code><br/><br/>
+              Copy the <strong>Admin API access token</strong> into the sidebar field.
+            </div>
+          </div>
+
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.2rem">
+            <div style="font-weight:700;margin-bottom:.5rem;font-size:.9rem">3 · How Tag Matching Works</div>
+            <div style="font-size:.8rem;color:#9ba3c0;line-height:1.6">
+              Each sheet row specifies a Shopify product <strong>tag</strong>. The sync engine fetches all products with that tag and applies the Price, COG, and Metafield updates from the same row.<br/><br/>
+              <strong>One tag → many products</strong> (all matching products get the same update).<br/>
+              COG is stored as a Shopify metafield: <code style="background:var(--surface2);padding:.1rem .4rem;border-radius:4px;font-family:var(--mono)">[namespace].cost_per_item</code>
+            </div>
+          </div>
+
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.2rem">
+            <div style="font-weight:700;margin-bottom:.5rem;font-size:.9rem">4 · Sheet Format Example</div>
+            <div style="overflow-x:auto">
+              <table class="log-table" style="min-width:500px">
+                <thead><tr><th>A (Tag)</th><th>B (Price)</th><th>C (COG)</th><th>D (Meta Key)</th><th>E (Meta Value)</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td><span class="tag-chip">summer-sale</span></td>
+                    <td style="font-family:var(--mono)">29.99</td>
+                    <td style="font-family:var(--mono)">12.50</td>
+                    <td style="font-family:var(--mono)">season</td>
+                    <td style="font-family:var(--mono)">summer</td>
+                  </tr>
+                  <tr>
+                    <td><span class="tag-chip">clearance</span></td>
+                    <td style="font-family:var(--mono)">9.99</td>
+                    <td style="font-family:var(--mono)">4.00</td>
+                    <td style="font-family:var(--mono)">sale_type</td>
+                    <td style="font-family:var(--mono)">clearance</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div style="background:rgba(0,229,160,.06);border:1px solid rgba(0,229,160,.2);border-radius:12px;padding:1.2rem">
+            <div style="font-weight:700;margin-bottom:.5rem;font-size:.9rem;color:var(--accent)">💡 CORS / Browser Limitation</div>
+            <div style="font-size:.8rem;color:#9ba3c0;line-height:1.6">
+              Shopify's Admin API blocks direct browser requests due to CORS. For production use, route API calls through a backend proxy (Node.js / Python Flask) or use Shopify's built-in Apps with OAuth. This tool simulates the full workflow — wire up your proxy endpoint in place of the direct Shopify calls.
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<div class="toast-container" id="toasts"></div>
+
+<script>
+/* ═══════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════ */
+let logEntries = [];
+let errEntries = [];
+let currentFilter = 'all';
+let isRunning = false;
+let stats = { total:0, success:0, skipped:0, errors:0 };
+
+/* ═══════════════════════════════════════════
+   TAB SWITCHING
+═══════════════════════════════════════════ */
+function switchTab(el, tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tabLog').style.display = tab === 'log' ? '' : 'none';
+  document.getElementById('tabErrors').style.display = tab === 'errors' ? '' : 'none';
+  document.getElementById('tabConfig').style.display = tab === 'config' ? '' : 'none';
+}
+
+/* ═══════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════ */
+function toast(msg, type='info') {
+  const icons = { success:'✅', error:'❌', info:'ℹ️' };
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+/* ═══════════════════════════════════════════
+   PROGRESS
+═══════════════════════════════════════════ */
+function setProgress(pct, sub) {
+  document.getElementById('progressBanner').classList.toggle('visible', pct < 100 || pct === 0);
+  if (pct >= 100) setTimeout(() => document.getElementById('progressBanner').classList.remove('visible'), 800);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = Math.round(pct) + '%';
+  document.getElementById('progressSub').textContent = sub;
+}
+
+/* ═══════════════════════════════════════════
+   STATS
+═══════════════════════════════════════════ */
+function updateStats() {
+  document.getElementById('statTotal').textContent = stats.total;
+  document.getElementById('statSuccess').textContent = stats.success;
+  document.getElementById('statSkipped').textContent = stats.skipped;
+  document.getElementById('statErrors').textContent = stats.errors;
+  document.getElementById('logCount').textContent = logEntries.length;
+  document.getElementById('errCount').textContent = errEntries.length;
+}
+
+/* ═══════════════════════════════════════════
+   RENDER LOG
+═══════════════════════════════════════════ */
+function renderLog() {
+  const tbody = document.getElementById('logBody');
+  const empty = document.getElementById('logEmpty');
+  const table = document.getElementById('logTable');
+
+  const filtered = currentFilter === 'all' ? logEntries : logEntries.filter(e => e.status === currentFilter);
+  if (!filtered.length) {
+    table.style.display = 'none';
+    empty.style.display = '';
+    empty.querySelector('.empty-title').textContent = logEntries.length ? 'No entries match filter' : 'No sync run yet';
+    return;
+  }
+  empty.style.display = 'none';
+  table.style.display = '';
+
+  tbody.innerHTML = filtered.map(e => {
+    const fields = e.fields.map(f => `<span class="field-changed field-${f}">${f}</span>`).join('');
+    const deltas = e.deltas.map(d => `<span class="delta-col ${d.cls}">${d.text}</span>`).join(' ');
+    const dotCls = { success:'dot-success', error:'dot-error', pending:'dot-pending', skipped:'dot-skipped' }[e.status];
+    const dotLabel = { success:'Updated', error:'Error', pending:'Pending', skipped:'Skipped' }[e.status];
+    const tags = (e.tags||[]).map(t => `<span class="tag-chip">${t}</span>`).join('');
+    return `<tr>
+      <td><div class="product-name">${e.name}</div><div class="product-id">#${e.id}</div></td>
+      <td>${tags}</td>
+      <td>${fields}</td>
+      <td>${deltas || '<span class="delta-none">—</span>'}</td>
+      <td><span class="status-dot"><span class="dot ${dotCls}"></span>${dotLabel}</span></td>
+      <td class="time-col">${e.time}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderErrors() {
+  const tbody = document.getElementById('errBody');
+  const empty = document.getElementById('errEmpty');
+  const table = document.getElementById('errTable');
+  if (!errEntries.length) { table.style.display='none'; empty.style.display=''; return; }
+  empty.style.display='none'; table.style.display='';
+  tbody.innerHTML = errEntries.map(e => `<tr>
+    <td><div class="product-name">${e.name}</div></td>
+    <td style="color:#fca5a5;font-size:.78rem">${e.msg}</td>
+    <td><span style="font-family:var(--mono);font-size:.72rem;color:var(--muted)">${e.code}</span></td>
+    <td class="time-col">${e.time}</td>
+  </tr>`).join('');
+}
+
+function filterLog(el, f) {
+  currentFilter = f;
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  renderLog();
+}
+
+/* ═══════════════════════════════════════════
+   ADD ENTRY HELPERS
+═══════════════════════════════════════════ */
+function addLog(entry) {
+  logEntries.unshift(entry);
+  updateStats();
+  renderLog();
+}
+
+function addErr(entry) {
+  errEntries.unshift(entry);
+  stats.errors++;
+  updateStats();
+  renderErrors();
+}
+
+function now() {
+  return new Date().toLocaleTimeString('en-CA', {hour12:false});
+}
+
+/* ═══════════════════════════════════════════
+   REAL API HELPERS
+═══════════════════════════════════════════ */
+async function fetchSheetData() {
+  const sheetId = document.getElementById('sheetId').value.trim();
+  const sheetName = document.getElementById('sheetName').value.trim() || 'Sheet1';
+  const apiKey = document.getElementById('sheetsApiKey').value.trim();
+  if (!sheetId || !apiKey) throw new Error('Missing Google Sheets credentials');
+
+  const range = encodeURIComponent(`${sheetName}!A1:Z1000`);
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${range}?key=${apiKey}`;
+  const res = await fetch(url);
+  if (!res.ok) { const t = await res.text(); throw new Error(`Sheets API: ${res.status} — ${t}`); }
+  const data = await res.json();
+  return data.values || [];
+}
+
+function colLetterToIndex(letter) {
+  letter = letter.toUpperCase().trim();
+  let idx = 0;
+  for (let i = 0; i < letter.length; i++) idx = idx * 26 + (letter.charCodeAt(i) - 64);
+  return idx - 1;
+}
+
+async function shopifyGET(path) {
+  const store = document.getElementById('shopifyStore').value.trim();
+  const token = document.getElementById('shopifyToken').value.trim();
+  const ver = document.getElementById('apiVersion').value;
+  // NOTE: In production, proxy this through your backend to avoid CORS
+  const url = `https://${store}/admin/api/${ver}/${path}`;
+  const res = await fetch(url, { headers: { 'X-Shopify-Access-Token': token, 'Content-Type': 'application/json' } });
+  if (!res.ok) throw new Error(`Shopify GET ${path}: ${res.status}`);
+  return res.json();
+}
+
+async function shopifyPUT(path, body) {
+  const store = document.getElementById('shopifyStore').value.trim();
+  const token = document.getElementById('shopifyToken').value.trim();
+  const ver = document.getElementById('apiVersion').value;
+  const url = `https://${store}/admin/api/${ver}/${path}`;
+  const res = await fetch(url, {
+    method: 'PUT',
+    headers: { 'X-Shopify-Access-Token': token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) { const t = await res.text(); throw new Error(`Shopify PUT ${path}: ${res.status} — ${t}`); }
+  return res.json();
+}
+
+async function shopifyPOST(path, body) {
+  const store = document.getElementById('shopifyStore').value.trim();
+  const token = document.getElementById('shopifyToken').value.trim();
+  const ver = document.getElementById('apiVersion').value;
+  const url = `https://${store}/admin/api/${ver}/${path}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'X-Shopify-Access-Token': token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) { const t = await res.text(); throw new Error(`Shopify POST ${path}: ${res.status} — ${t}`); }
+  return res.json();
+}
+
+/* ═══════════════════════════════════════════
+   SLEEP UTILITY
+═══════════════════════════════════════════ */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ═══════════════════════════════════════════
+   MAIN SYNC FUNCTION
+═══════════════════════════════════════════ */
+async function startSync() {
+  if (isRunning) return;
+
+  const store = document.getElementById('shopifyStore').value.trim();
+  const token = document.getElementById('shopifyToken').value.trim();
+  const sheetId = document.getElementById('sheetId').value.trim();
+  const apiKey = document.getElementById('sheetsApiKey').value.trim();
+
+  if (!store || !token || !sheetId || !apiKey) {
+    toast('Please fill in all required credentials', 'error');
+    return;
+  }
+
+  isRunning = true;
+  logEntries = []; errEntries = [];
+  stats = { total:0, success:0, skipped:0, errors:0 };
+  renderLog(); renderErrors(); updateStats();
+
+  document.getElementById('syncBtn').disabled = true;
+  document.getElementById('progressBanner').classList.add('visible');
+  document.getElementById('progressTitle').textContent = document.getElementById('dryRun').checked ? 'Dry Run — simulating sync...' : 'Syncing products...';
+
+  const rateMs = 1000 / parseInt(document.getElementById('rateLimit').value);
+  const doPrice = document.getElementById('doPrice').checked;
+  const doCog = document.getElementById('doCog').checked;
+  const doMeta = document.getElementById('doMeta').checked;
+  const dryRun = document.getElementById('dryRun').checked;
+  const metaNS = document.getElementById('metaNS').value.trim() || 'custom';
+
+  const tagIdx = colLetterToIndex(document.getElementById('colTag').value || 'A');
+  const priceIdx = colLetterToIndex(document.getElementById('colPrice').value || 'B');
+  const cogIdx = colLetterToIndex(document.getElementById('colCog').value || 'C');
+  const metaKeyIdx = colLetterToIndex(document.getElementById('colMetaKey').value || 'D');
+  const metaValIdx = colLetterToIndex(document.getElementById('colMetaVal').value || 'E');
+
+  try {
+    setProgress(5, 'Fetching Google Sheet data...');
+    const rows = await fetchSheetData();
+    const dataRows = rows.slice(1).filter(r => r && r[tagIdx]);
+    toast(`Loaded ${dataRows.length} tag rows from sheet`, 'info');
+    setProgress(15, `Processing ${dataRows.length} tag rules...`);
+
+    for (let i = 0; i < dataRows.length; i++) {
+      const row = dataRows[i];
+      const tag = (row[tagIdx] || '').trim();
+      const price = (row[priceIdx] || '').trim();
+      const cog = (row[cogIdx] || '').trim();
+      const metaKey = (row[metaKeyIdx] || '').trim();
+      const metaVal = (row[metaValIdx] || '').trim();
+
+      if (!tag) continue;
+
+      const pct = 15 + ((i / dataRows.length) * 80);
+      setProgress(pct, `Tag "${tag}" — fetching matching products...`);
+
+      try {
+        await sleep(rateMs);
+        // Fetch products with this tag
+        const data = await shopifyGET(`products.json?tag=${encodeURIComponent(tag)}&limit=250`);
+        const products = data.products || [];
+
+        if (!products.length) {
+          stats.skipped++; stats.total++;
+          addLog({ name: `Tag: ${tag}`, id: 'no-match', tags:[tag], fields:[], deltas:[{text:'No products found',cls:'delta-none'}], status:'skipped', time:now() });
+          continue;
+        }
+
+        for (const product of products) {
+          stats.total++;
+          const fields = [];
+          const deltas = [];
+
+          if (!dryRun) {
+            // ── Price Update ──
+            if (doPrice && price) {
+              const variants = product.variants || [];
+              for (const v of variants) {
+                const old = v.price;
+                await sleep(rateMs);
+                await shopifyPUT(`variants/${v.id}.json`, { variant: { id: v.id, price } });
+                fields.push('price');
+                deltas.push({ text: `$${old}→$${price}`, cls: parseFloat(price) < parseFloat(old) ? 'delta-down' : 'delta-up' });
+              }
+            }
+
+            // ── COG Metafield ──
+            if (doCog && cog) {
+              await sleep(rateMs);
+              await shopifyPOST(`products/${product.id}/metafields.json`, {
+                metafield: { namespace: metaNS, key: 'cost_per_item', value: cog, type: 'number_decimal' }
+              });
+              fields.push('cog');
+              deltas.push({ text: `COG:$${cog}`, cls: 'delta-up' });
+            }
+
+            // ── Custom Metafield ──
+            if (doMeta && metaKey && metaVal) {
+              await sleep(rateMs);
+              await shopifyPOST(`products/${product.id}/metafields.json`, {
+                metafield: { namespace: metaNS, key: metaKey, value: metaVal, type: 'single_line_text_field' }
+              });
+              fields.push('meta');
+              deltas.push({ text: `${metaKey}=${metaVal}`, cls: 'delta-up' });
+            }
+
+            stats.success++;
+            addLog({ name: product.title, id: product.id, tags: [tag], fields, deltas, status: 'success', time: now() });
+          } else {
+            // Dry run preview
+            if (doPrice && price) { fields.push('price'); deltas.push({text:`$${(product.variants[0]||{}).price||'?'}→$${price}`,cls:'delta-up'}); }
+            if (doCog && cog) { fields.push('cog'); deltas.push({text:`COG:$${cog}`,cls:'delta-up'}); }
+            if (doMeta && metaKey) { fields.push('meta'); deltas.push({text:`${metaKey}=${metaVal}`,cls:'delta-up'}); }
+            stats.success++;
+            addLog({ name: `[DRY] ${product.title}`, id: product.id, tags:[tag], fields, deltas, status:'success', time:now() });
+          }
+        }
+
+      } catch (err) {
+        stats.errors++;
+        addErr({ name: `Tag: ${tag} (row ${i+2})`, msg: err.message, code: err.code || 'API_ERR', time: now() });
+        addLog({ name: `Tag: ${tag}`, id: '—', tags:[tag], fields:[], deltas:[{text:err.message.slice(0,60),cls:'delta-down'}], status:'error', time:now() });
+      }
+
+      updateStats();
+    }
+
+    setProgress(100, 'Sync complete!');
+    toast(`Sync complete — ${stats.success} updated, ${stats.errors} errors`, stats.errors ? 'error' : 'success');
+
+  } catch (err) {
+    toast(`Fatal error: ${err.message}`, 'error');
+    addErr({ name: 'Sync Engine', msg: err.message, code: 'FATAL', time: now() });
+    setProgress(100, 'Sync failed');
+  }
+
+  isRunning = false;
+  document.getElementById('syncBtn').disabled = false;
+}
+
+/* ═══════════════════════════════════════════
+   DEMO DATA
+═══════════════════════════════════════════ */
+function loadDemoData() {
+  document.getElementById('shopifyStore').value = 'demo-store.myshopify.com';
+  document.getElementById('shopifyToken').value = 'shpat_demo_token_xxxx';
+  document.getElementById('sheetId').value = '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms';
+  document.getElementById('sheetsApiKey').value = 'AIzaSyDemo_key_xxxx';
+  document.getElementById('sheetName').value = 'Products';
+  document.getElementById('colTag').value = 'A';
+  document.getElementById('colPrice').value = 'B';
+  document.getElementById('colCog').value = 'C';
+  document.getElementById('colMetaKey').value = 'D';
+  document.getElementById('colMetaVal').value = 'E';
+  document.getElementById('metaNS').value = 'custom';
+  document.getElementById('dryRun').checked = true;
+
+  // Inject demo log entries
+  logEntries = [];
+  errEntries = [];
+  stats = { total: 8, success: 6, skipped: 1, errors: 1 };
+
+  const demoProducts = [
+    { name:'Vintage Denim Jacket', id:'7482910234', tags:['summer-sale'], fields:['price','cog','meta'], deltas:[{text:'$89→$59.99',cls:'delta-down'},{text:'COG:$22',cls:'delta-up'},{text:'season=summer',cls:'delta-up'}], status:'success' },
+    { name:'Classic Canvas Tote', id:'7482918832', tags:['summer-sale'], fields:['price','cog'], deltas:[{text:'$35→$24.99',cls:'delta-down'},{text:'COG:$8',cls:'delta-up'}], status:'success' },
+    { name:'Graphic Print Tee', id:'7482917760', tags:['clearance'], fields:['price','cog','meta'], deltas:[{text:'$29→$9.99',cls:'delta-down'},{text:'COG:$3.50',cls:'delta-up'},{text:'sale_type=clearance',cls:'delta-up'}], status:'success' },
+    { name:'Minimalist Watch', id:'7482915544', tags:['new-arrivals'], fields:['price','meta'], deltas:[{text:'$180→$195',cls:'delta-up'},{text:'collection=2024',cls:'delta-up'}], status:'success' },
+    { name:'Bamboo Water Bottle', id:'7482914120', tags:['eco-bundle'], fields:['price','cog'], deltas:[{text:'$42→$42',cls:'delta-none'},{text:'COG:$11',cls:'delta-up'}], status:'success' },
+    { name:'Leather Card Wallet', id:'7482912998', tags:['clearance'], fields:['price','cog'], deltas:[{text:'$55→$19.99',cls:'delta-down'},{text:'COG:$7',cls:'delta-up'}], status:'success' },
+    { name:'Unknown Tag Products', id:'—', tags:['vip-only'], fields:[], deltas:[{text:'No products found',cls:'delta-none'}], status:'skipped' },
+    { name:'Premium Sunglasses', id:'7482911050', tags:['summer-sale'], fields:['price'], deltas:[{text:'Variant rate limit',cls:'delta-down'}], status:'error' },
+  ];
+
+  const times = ['14:22:01','14:22:03','14:22:06','14:22:09','14:22:12','14:22:15','14:22:16','14:22:18'];
+  demoProducts.forEach((p,i) => logEntries.push({...p, time:times[i]}));
+  errEntries = [{ name:'Premium Sunglasses #7482911050', msg:'Too many requests — rate limit exceeded. Retry after 2s.', code:'429', time:'14:22:18' }];
+
+  updateStats(); renderLog(); renderErrors();
+  toast('Demo data loaded — review the log!', 'info');
+}
+</script>
+</body>
+</html>
